@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1b86e0">
+<title>ExpiryAlert — Medicine & Grocery Tracker</title>
+<style>
+/* ============ Frutiger Aero theme ============ */
+:root{
+  --ink:#06305e;--ink-soft:#2b6489;--line:rgba(255,255,255,.88);
+  --blue:#1b8fe8;--green:#2fcf78;--green-d:#0a9a52;
+  --glass:linear-gradient(145deg,rgba(255,255,255,.66),rgba(208,242,255,.44));
+  --glass-solid:linear-gradient(145deg,rgba(255,255,255,.84),rgba(224,247,255,.70));
+  --shadow:0 14px 34px rgba(0,70,130,.26);
+  --inset:inset 0 2px 6px rgba(255,255,255,.95),inset 0 -10px 22px rgba(90,195,245,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;font-family:"Segoe UI","Frutiger","Trebuchet MS","Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#2fa4ee;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px rgba(20,160,110,.55)}
+
+/* ---------- Scenery ---------- */
+.scene{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(180deg,#1b86e0 0%,#47b4f2 30%,#8fdff5 58%,#b9f1e8 80%,#8be6b8 100%)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.bubbles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bubbles i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.95) 0 7%,rgba(255,255,255,.28) 22%,rgba(120,210,255,.16) 60%,rgba(255,255,255,.55) 100%);
+  border:1.5px solid rgba(255,255,255,.85);box-shadow:inset -4px -6px 10px rgba(0,120,200,.22),0 0 14px rgba(255,255,255,.55);
+  animation:floaty var(--d) ease-in-out infinite alternate}
+@keyframes floaty{from{transform:translate(0,0)}to{transform:translate(10px,-26px)}}
+
+/* ---------- Layout ---------- */
+.app{position:relative;z-index:1;display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+main{min-width:0;padding:22px 30px 20px 22px}
+
+/* ---------- Icons ---------- */
+.i{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.gloss{--c1:#8fe0ff;--c2:#0a7fd1;--sh:rgba(8,110,190,.45);position:relative;flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:radial-gradient(circle at 35% 25%,var(--c1),var(--c2) 72%);border:2px solid #fff;
+  box-shadow:0 7px 14px var(--sh),inset 0 -5px 9px rgba(0,0,0,.2),inset 0 2px 3px rgba(255,255,255,.8)}
+.gloss:before{content:"";position:absolute;left:12%;top:5%;width:76%;height:48%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,0))}
+.gloss .i{position:relative;width:25px;height:25px;stroke-width:2.5;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.gloss.sm{width:38px;height:38px}.gloss.sm .i{width:20px;height:20px}
+.gloss.green{--c1:#c2ffb0;--c2:#12a85a;--sh:rgba(10,150,80,.45)}
+.gloss.red{--c1:#ffbcbc;--c2:#dd2433;--sh:rgba(200,30,40,.4)}
+.gloss.amber{--c1:#fff0a8;--c2:#f19a0c;--sh:rgba(220,140,10,.45)}
+
+/* ---------- Sidebar ---------- */
+.sidebar{position:sticky;top:14px;height:calc(100vh - 28px);margin:14px 0 14px 14px;padding:20px 14px 16px;border-radius:30px;display:flex;flex-direction:column;gap:18px;color:#fff;overflow:hidden;
+  background:linear-gradient(170deg,rgba(8,118,214,.82),rgba(10,160,205,.66) 55%,rgba(16,170,118,.74));
+  border:1.5px solid rgba(255,255,255,.75);box-shadow:var(--shadow),inset 0 2px 8px rgba(255,255,255,.7),inset 0 -20px 40px rgba(0,160,120,.22);
+  backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5)}
+.sidebar:before{content:"";position:absolute;left:-30%;top:-8%;width:160%;height:34%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0));pointer-events:none}
+.sidebar>*{position:relative}
+.brand{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:4px 0 14px;border-bottom:1px solid rgba(255,255,255,.35)}
+.logo{width:74px;height:74px;filter:drop-shadow(0 8px 10px rgba(0,60,100,.4))}
+.brand h1{margin:2px 0 0;font-size:25px;letter-spacing:-.6px;text-shadow:0 2px 6px rgba(0,50,100,.45)}
+.brand small{font-size:10.5px;opacity:.92;letter-spacing:.2px}
+.nav{display:grid;gap:7px}
+.nav button{display:flex;align-items:center;gap:12px;border:1.5px solid transparent;background:transparent;color:#fff;text-align:left;padding:11px 14px;border-radius:30px;font-size:14px;font-weight:600;cursor:pointer;text-shadow:0 1px 3px rgba(0,50,100,.45);transition:.18s}
+.nav button .i{width:21px;height:21px;filter:drop-shadow(0 1px 2px rgba(0,50,100,.35))}
+.nav button:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4)}
+.nav button.active{color:#0a7a45;text-shadow:none;background:linear-gradient(180deg,#fbffff,#b4f1ff);border-color:#fff;box-shadow:0 6px 16px rgba(0,60,110,.35),inset 0 2px 5px #fff}
+.nav button.active .i{color:#12a85a;filter:none}
+.side-note{margin-top:auto;font-size:12px;line-height:1.55;padding:13px;border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px rgba(255,255,255,.6);text-shadow:0 1px 2px rgba(0,50,100,.35)}
+
+/* ---------- Top bar ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.search{position:relative;max-width:470px;width:100%}
+.search .i{position:absolute;left:17px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#0a62b0;stroke-width:2.6}
+.search input{width:100%;padding:13px 20px 13px 46px;font-size:14px;color:var(--ink);border-radius:30px;outline:none;border:2px solid rgba(255,255,255,.95);
+  background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(200,240,255,.7));box-shadow:0 6px 16px rgba(0,80,140,.22),inset 0 2px 6px #fff}
+.search input::placeholder{color:#4f87a9}
+.search input:focus{box-shadow:0 0 0 4px rgba(47,207,120,.45),0 6px 16px rgba(0,80,140,.22),inset 0 2px 6px #fff}
+.profile{display:flex;align-items:center;gap:10px;padding:5px 16px 5px 5px;border-radius:30px;font-weight:700;font-size:13.5px;color:#05305f;background:var(--glass);border:1.5px solid var(--line);box-shadow:0 6px 16px rgba(0,80,140,.2),inset 0 2px 5px rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);white-space:nowrap}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 35% 25%,#b8f4ff,#1b8fe8 75%);border:2px solid #fff;box-shadow:0 3px 10px rgba(0,70,120,.35)}
+.avatar .i{width:21px;height:21px}
+
+/* ---------- Glass surfaces ---------- */
+.panel,.stat,.hero,.reminder{position:relative;background:var(--glass);border:1.5px solid var(--line);box-shadow:var(--shadow),var(--inset);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5)}
+.panel:before,.stat:before,.reminder:before{content:"";position:absolute;inset:2px 2px auto 2px;height:46%;border-radius:inherit;border-bottom-left-radius:50% 28%;border-bottom-right-radius:50% 28%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+.panel>*,.stat>*,.reminder>*{position:relative}
+.panel{border-radius:26px;padding:20px 22px;margin-bottom:17px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.panel h3{margin:0;font-size:18px;color:#05305f;display:flex;align-items:center;gap:9px}
+.panel h3 .i{color:#12a85a;width:22px;height:22px}
+.sub{color:var(--ink-soft);font-size:12.5px;margin:5px 0 0;line-height:1.6}
+
+/* ---------- Hero ---------- */
+.hero{min-height:190px;padding:36px 42px;border-radius:32px;margin-bottom:18px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+  background:linear-gradient(100deg,rgba(248,255,255,.9),rgba(196,242,255,.62) 55%,rgba(120,215,242,.42))}
+.hero:before{content:"";position:absolute;inset:0 0 auto 0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none;z-index:1}
+.hero-art{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.hero h2{position:relative;z-index:2;margin:0 0 8px;font-size:clamp(28px,4vw,46px);font-weight:800;letter-spacing:-1.4px;color:#05285a;text-shadow:0 2px 0 rgba(255,255,255,.8),0 6px 18px rgba(255,255,255,.7)}
+.hero p{position:relative;z-index:2;margin:0;max-width:46%;font-size:16px;line-height:1.5;color:#12476d;font-weight:500;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+
+/* ---------- Stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.stat{display:flex;align-items:center;gap:14px;padding:18px 16px;border-radius:24px;overflow:hidden}
+.stat:after{content:"";position:absolute;right:-24px;bottom:-26px;width:130px;height:50px;border-radius:50%;background:radial-gradient(ellipse,rgba(60,220,150,.6),transparent 70%);pointer-events:none}
+.stat small{display:block;color:#245f85;font-size:13px;font-weight:600}
+.stat strong{display:block;font-size:32px;line-height:1.1;margin-top:2px;color:#05285a}
+
+.content-grid{display:grid;grid-template-columns:1.25fr .85fr;gap:17px}
+.content-grid>.panel:last-child{display:flex;flex-direction:column}.content-grid>.panel:last-child .donut-wrap{flex:1;align-content:center}
+
+/* ---------- Alerts ---------- */
+.alert{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 12px;border-radius:18px;margin:9px 0;font-size:13.5px;border:1px solid rgba(255,255,255,.85);border-left-width:6px;box-shadow:0 4px 12px rgba(0,80,140,.14),inset 0 1px 0 rgba(255,255,255,.8)}
+.alert .a-main{flex:1;min-width:0}
+.alert b{font-size:15px;display:block}
+.alert small{display:block;margin-top:3px;font-size:12px;opacity:.88}
+.alert.red{background:linear-gradient(100deg,rgba(255,196,196,.95),rgba(255,236,235,.85));color:#a21d2c;border-left-color:#e8333f}
+.alert.amber{background:linear-gradient(100deg,rgba(255,226,150,.95),rgba(255,247,222,.88));color:#7b5000;border-left-color:#f0a81a}
+.alert.blue{background:linear-gradient(100deg,rgba(176,225,255,.95),rgba(236,248,255,.88));color:#0f5590;border-left-color:#1b8fe8}
+.empty{color:#4f7a93;text-align:center;padding:22px 8px;font-size:13.5px}
+
+/* ---------- Pills ---------- */
+.pill{display:inline-block;border-radius:20px;padding:5px 12px;font-size:11.5px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.95);box-shadow:0 2px 6px rgba(0,70,120,.15),inset 0 1px 0 rgba(255,255,255,.9)}
+.pill.active{background:linear-gradient(180deg,#eaffef,#b4f0c8);color:#0b6c38}
+.pill.soon{background:linear-gradient(180deg,#fff6d8,#ffd980);color:#7d5100}
+.pill.expired{background:linear-gradient(180deg,#fff0f0,#ffb4b4);color:#a01f2c}
+.pill.consumed{background:linear-gradient(180deg,#f1f0ff,#cfcdf2);color:#4a4b80}
+.pill.upcoming{background:linear-gradient(180deg,#f0faff,#b9e3fb);color:#0e5a96}
+
+/* ---------- Donut ---------- */
+.donut-wrap{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;padding:10px 0 4px}
+.donut{position:relative;width:160px;height:160px;border-radius:50%;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 10px 22px rgba(0,80,140,.3),inset 0 3px 8px rgba(255,255,255,.8)}
+.donut:after{content:"";position:absolute;inset:30px;border-radius:50%;background:linear-gradient(145deg,#fbffff,#d6f3ff);box-shadow:inset 0 3px 9px rgba(0,110,170,.22),0 0 0 3px rgba(255,255,255,.8)}
+.donut:before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 45%);pointer-events:none;z-index:2}
+.donut span{position:relative;z-index:1;text-align:center}
+.donut span b{display:block;font-size:28px;color:#05285a;line-height:1}
+.donut span small{font-size:11px;color:var(--ink-soft)}
+.legend{font-size:14px;line-height:2.1;font-weight:600}
+.legend b{font-weight:800}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,60,110,.3)}
+.blue-dot{background:radial-gradient(circle at 30% 30%,#8fd8ff,#1478d8)}.green-dot{background:radial-gradient(circle at 30% 30%,#b5ffbb,#1ea84a)}
+
+/* ---------- Reminder ---------- */
+.reminder{display:flex;align-items:center;gap:16px;padding:16px 22px;border-radius:26px;margin-bottom:12px;flex-wrap:wrap}
+.reminder .r-text{flex:1;min-width:220px}
+.reminder h3{margin:0 0 3px;font-size:17px;color:#05305f}
+.reminder p{margin:0;font-size:13.5px;color:#1c5578;line-height:1.5}
+.reminder .r-btns{display:flex;gap:9px;flex-wrap:wrap}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:30px;padding:11px 20px;font-size:13.5px;font-weight:700;color:#fff;cursor:pointer;border:1px solid rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(0,80,40,.5);
+  background:linear-gradient(180deg,rgba(255,255,255,.5) 0 49%,rgba(255,255,255,0) 51%),linear-gradient(180deg,#3fdc88,#0a9a52);
+  box-shadow:0 7px 16px rgba(0,125,70,.38),inset 0 -3px 6px rgba(0,80,40,.3),inset 0 1px 2px #fff;transition:.15s}
+.btn:hover{filter:brightness(1.07) saturate(1.1);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px);filter:brightness(.95)}
+.btn .i{width:17px;height:17px;stroke-width:2.6}
+.btn.secondary{color:#05508a;text-shadow:0 1px 0 rgba(255,255,255,.7);background:linear-gradient(180deg,rgba(255,255,255,.9) 0 49%,rgba(255,255,255,.25) 51%),linear-gradient(180deg,#c6edff,#70c6f2);box-shadow:0 5px 12px rgba(0,90,150,.25),inset 0 -3px 6px rgba(0,110,180,.2),inset 0 1px 2px #fff}
+.btn.danger{color:#a01f2c;text-shadow:0 1px 0 rgba(255,255,255,.7);background:linear-gradient(180deg,rgba(255,255,255,.9) 0 49%,rgba(255,255,255,.25) 51%),linear-gradient(180deg,#ffd2d2,#ff9a9f);box-shadow:0 5px 12px rgba(200,40,50,.22),inset 0 -3px 6px rgba(200,40,50,.2),inset 0 1px 2px #fff}
+.btn.small{padding:8px 15px;font-size:12.5px}
+
+/* ---------- Pages ---------- */
+.page{display:none}.page.active{display:block;animation:rise .35s ease}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.page-title{margin:4px 0 4px;font-size:30px;letter-spacing:-.8px;color:#05285a;text-shadow:0 2px 0 rgba(255,255,255,.75),0 4px 14px rgba(255,255,255,.6)}
+.page-desc{margin:0 0 16px;font-size:14px;color:#0f4570;font-weight:500;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters button{border:1.5px solid #fff;color:#1f5a7e;padding:8px 15px;border-radius:24px;cursor:pointer;font-size:12.5px;font-weight:600;background:linear-gradient(180deg,rgba(255,255,255,.92) 0 49%,rgba(255,255,255,.4) 51%),linear-gradient(180deg,#dff5ff,#a9dcf5);box-shadow:0 3px 9px rgba(0,80,140,.18),inset 0 1px 2px #fff;transition:.15s}
+.filters button:hover{filter:brightness(1.05)}
+.filters button.active{color:#fff;text-shadow:0 1px 2px rgba(0,80,40,.5);background:linear-gradient(180deg,rgba(255,255,255,.45) 0 49%,rgba(255,255,255,0) 51%),linear-gradient(180deg,#3fdc88,#0a9a52);box-shadow:0 4px 12px rgba(0,125,70,.38),inset 0 -2px 5px rgba(0,80,40,.3)}
+
+/* ---------- Table ---------- */
+.panel.table-panel{background:var(--glass-solid);padding:8px 10px}
+.table-wrap{overflow-x:auto;border-radius:18px}
+table{width:100%;border-collapse:collapse;min-width:760px;font-size:13.5px;color:#10375c}
+th{text-align:left;padding:13px 12px;font-size:12px;letter-spacing:.3px;color:#134a72;background:linear-gradient(180deg,#e8f9ff,#bfe8f8);border-bottom:1px solid #fff;white-space:nowrap}
+th:first-child{border-top-left-radius:14px}th:last-child{border-top-right-radius:14px}
+td{padding:11px 12px;border-bottom:1px solid rgba(120,190,220,.3);vertical-align:middle}
+tbody tr{transition:background .15s}tbody tr:hover{background:rgba(255,255,255,.55)}
+tr:last-child td{border-bottom:0}
+td small.rel{display:block;font-size:11px;color:var(--ink-soft);margin-top:2px}
+.pname{display:flex;align-items:center;gap:11px}
+.pname b{font-size:14px}
+.cat-ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;border:1.5px solid #fff;box-shadow:0 3px 8px rgba(0,80,140,.25),inset 0 -3px 6px rgba(0,0,0,.15),inset 0 2px 3px rgba(255,255,255,.7)}
+.cat-ico.med{background:linear-gradient(145deg,#ff9aa4,#d9283a)}
+.cat-ico.gro{background:linear-gradient(145deg,#8fe0ff,#1478d8)}
+.cat-ico .i{width:19px;height:19px;stroke-width:2.3}
+.acts{display:flex;gap:7px}
+.icon-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1.5px solid #fff;color:#0b5a93;background:linear-gradient(180deg,rgba(255,255,255,.9) 0 49%,rgba(255,255,255,.3) 51%),linear-gradient(180deg,#d7f2ff,#8ccdf0);box-shadow:0 3px 8px rgba(0,80,140,.22),inset 0 1px 2px #fff;transition:.15s}
+.icon-btn:hover{transform:translateY(-2px) scale(1.06)}
+.icon-btn .i{width:17px;height:17px}
+.icon-btn.ok{color:#0b7a42;background:linear-gradient(180deg,rgba(255,255,255,.9) 0 49%,rgba(255,255,255,.3) 51%),linear-gradient(180deg,#d4ffe2,#86e3ae)}
+.icon-btn.del{color:#b0222f;background:linear-gradient(180deg,rgba(255,255,255,.9) 0 49%,rgba(255,255,255,.3) 51%),linear-gradient(180deg,#ffe1e1,#ffa4aa)}
+
+/* ---------- Analytics / history / settings ---------- */
+.bar-row{display:grid;grid-template-columns:104px 1fr 34px;align-items:center;gap:12px;margin:15px 0;font-size:13.5px;font-weight:600}
+.bar{height:16px;background:rgba(255,255,255,.65);border-radius:20px;overflow:hidden;border:1px solid #fff;box-shadow:inset 0 2px 5px rgba(0,100,160,.22)}
+.bar span{display:block;height:100%;min-width:0;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.5) 0 45%,rgba(255,255,255,0) 50%),linear-gradient(90deg,#2fd97f,#1b9be0);box-shadow:0 0 8px rgba(40,200,130,.5)}
+.bar-row b{text-align:right}
+.notice{background:linear-gradient(110deg,rgba(255,255,255,.7),rgba(225,255,240,.6));border:1px solid #fff;border-radius:18px;padding:14px 16px;font-size:13px;color:#1b516f;line-height:1.65;box-shadow:inset 0 1px 0 #fff,0 3px 10px rgba(0,80,140,.12)}
+.activity{position:relative;padding:4px 0 15px 26px;margin-left:8px;font-size:13.5px;border-left:3px solid rgba(40,190,120,.55)}
+.activity:before{content:"";position:absolute;left:-10px;top:3px;width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#d4ffd9,#16a85a);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,100,60,.35)}
+.activity small{display:block;color:var(--ink-soft);margin-top:3px;font-size:12px}
+.field label{display:block;font-size:12.5px;font-weight:700;margin:12px 0 6px;color:#0d4670}
+.field input,.field select{width:100%;padding:12px 14px;font-size:14px;color:var(--ink);border-radius:14px;border:1.5px solid #fff;background:rgba(255,255,255,.82);box-shadow:inset 0 2px 6px rgba(0,100,160,.16);outline:none;color-scheme:light}
+.field input:focus,.field select:focus{border-color:#2fcf78;box-shadow:0 0 0 4px rgba(47,207,120,.35),inset 0 2px 6px rgba(0,100,160,.14)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.field.full{grid-column:1/-1}
+.form-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+#settings .panel{max-width:760px}
+
+/* ---------- Modal ---------- */
+.modal-backdrop{display:none;position:fixed;inset:0;z-index:20;background:rgba(5,70,125,.45);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);align-items:center;justify-content:center;padding:15px}
+.modal-backdrop.show{display:flex}
+.modal{position:relative;width:min(580px,100%);max-height:92vh;overflow:auto;padding:26px;border-radius:30px;border:2px solid #fff;background:linear-gradient(150deg,rgba(255,255,255,.93),rgba(214,243,255,.88));box-shadow:0 24px 70px rgba(0,50,100,.5),inset 0 2px 8px #fff;animation:pop .22s ease}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
+.modal h3{margin:0 0 4px;font-size:22px;color:#05285a}
+.modal .close{position:absolute;right:16px;top:16px;width:34px;height:34px;border-radius:50%;border:1.5px solid #fff;cursor:pointer;color:#0b5a93;display:grid;place-items:center;background:linear-gradient(180deg,rgba(255,255,255,.9) 0 49%,rgba(255,255,255,.3) 51%),linear-gradient(180deg,#d7f2ff,#8ccdf0);box-shadow:0 3px 8px rgba(0,80,140,.25)}
+.modal .close .i{width:16px;height:16px;stroke-width:3}
+
+footer{text-align:center;color:#fff;font-size:12px;padding:20px 10px 6px;font-weight:600;text-shadow:0 1px 4px rgba(0,60,40,.7)}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1020px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .content-grid{grid-template-columns:1fr}
+  .hero p{max-width:60%}
+}
+@media(max-width:760px){
+  .app{display:block}
+  .sidebar{position:relative;top:0;height:auto;margin:10px;padding:12px;gap:10px;border-radius:24px}
+  .brand{flex-direction:row;justify-content:flex-start;text-align:left;gap:10px;padding:0 4px 10px}
+  .logo{width:46px;height:46px}.brand h1{font-size:20px;margin:0}
+  .nav{display:flex;overflow-x:auto;gap:5px;padding-bottom:3px}
+  .nav button{white-space:nowrap;padding:9px 13px;font-size:12.5px}
+  .side-note{display:none}
+  main{padding:6px 12px 16px}
+  .hero{padding:24px 20px;min-height:170px}.hero p{max-width:100%;font-size:14px}.hero-art{opacity:.35}
+  .topbar{flex-wrap:wrap}.profile{display:none}
+  .stat{padding:13px 11px;gap:9px}.gloss{width:42px;height:42px}.stat strong{font-size:26px}.stat small{font-size:11px}
+  .form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}
+  .panel{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 6.5v7M12 17.4v.1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 11v6M12 7v.1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 21a2 2 0 004 0"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-9M12 20V5M19 20v-6"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 102.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 7V4h4v3M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><rect x="2.5" y="7.5" width="19" height="9" rx="4.5"/><path d="M12 7.5v9"/></g></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 5h2.5l2.2 10.5h10.3l2-8H6.5"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.5 18h5M10 21h4M12 3a6 6 0 00-3.6 10.8c.6.5 1.1 1.2 1.1 2.2h5c0-1 .5-1.7 1.1-2.2A6 6 0 0012 3z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.700 2 7.500 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19C4 11 9 5 20 4c0 11-5 16-13 15z"/><path d="M5 19c3-5 6-8 10-10"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.500 8.500L12 4l4.500 4.500M5 20h14"/></symbol>
+</svg>
+
+<!-- Scenery -->
+<div class="scene" aria-hidden="true">
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gHill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a2f56e"/><stop offset="1" stop-color="#23ae4c"/></linearGradient>
+    <linearGradient id="gHill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ade5c"/><stop offset="1" stop-color="#0c8a3c"/></linearGradient>
+    <linearGradient id="gFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6f5dc"/><stop offset="1" stop-color="#8fdcc4"/></linearGradient>
+    <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aeaf4"/><stop offset="1" stop-color="#1ea8de"/></linearGradient>
+    <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d2ff84"/><stop offset="1" stop-color="#1fae4d"/></linearGradient>
+    <linearGradient id="gBld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8fd0f2"/></linearGradient>
+    <filter id="blur6" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="blur14" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+    <g id="leaf"><path d="M0 0C30-90 160-150 300-110 260-10 130 40 0 0Z" fill="url(#gLeaf)"/><path d="M10-6C110-50 200-80 285-106" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none"/><path d="M0 0C30-90 160-150 300-110" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none"/></g>
+  </defs>
+  <circle cx="1180" cy="-30" r="560" fill="url(#sun)"/>
+  <g fill="#fff" opacity=".13" filter="url(#blur14)">
+    <polygon points="1180,-30 300,900 480,900"/><polygon points="1180,-30 620,900 840,900"/><polygon points="1180,-30 960,900 1120,900"/><polygon points="1180,-30 1250,900 1420,900"/><polygon points="1180,-30 1500,900 1600,900"/>
+  </g>
+  <g fill="#fff" opacity=".93" filter="url(#blur6)">
+    <ellipse cx="240" cy="130" rx="130" ry="30"/><ellipse cx="190" cy="108" rx="62" ry="34"/><ellipse cx="300" cy="102" rx="74" ry="38"/>
+    <ellipse cx="880" cy="70" rx="120" ry="26"/><ellipse cx="850" cy="52" rx="56" ry="30"/><ellipse cx="930" cy="48" rx="62" ry="32"/>
+    <ellipse cx="1420" cy="250" rx="110" ry="24"/><ellipse cx="1390" cy="232" rx="50" ry="26"/><ellipse cx="1460" cy="228" rx="52" ry="28"/>
+    <ellipse cx="560" cy="330" rx="100" ry="22"/><ellipse cx="535" cy="314" rx="46" ry="24"/><ellipse cx="600" cy="312" rx="48" ry="26"/>
+  </g>
+  <!-- far city -->
+  <g opacity=".6">
+    <rect x="1210" y="470" width="44" height="200" fill="url(#gBld)"/><rect x="1262" y="420" width="36" height="250" fill="url(#gBld)"/><rect x="1306" y="500" width="50" height="170" fill="url(#gBld)"/>
+    <rect x="1364" y="450" width="32" height="220" fill="url(#gBld)"/><rect x="1404" y="520" width="56" height="150" fill="url(#gBld)"/><rect x="1468" y="480" width="40" height="190" fill="url(#gBld)"/><rect x="1516" y="540" width="60" height="130" fill="url(#gBld)"/>
+    <rect x="1280" y="392" width="6" height="40" fill="#cfeeff"/>
+  </g>
+  <path d="M0 650C250 600 450 630 700 660S1150 610 1600 650V900H0Z" fill="url(#gFar)"/>
+  <!-- water -->
+  <rect x="0" y="690" width="1600" height="210" fill="url(#gWater)"/>
+  <g fill="#fff" opacity=".5"><ellipse cx="900" cy="730" rx="90" ry="3"/><ellipse cx="1100" cy="760" rx="120" ry="3"/><ellipse cx="760" cy="790" rx="70" ry="2.500"/><ellipse cx="1300" cy="800" rx="100" ry="3"/><ellipse cx="1000" cy="830" rx="140" ry="3"/></g>
+  <!-- banks -->
+  <path d="M0 640C140 610 300 650 420 720 520 780 570 840 620 900H0Z" fill="url(#gHill1)"/>
+  <path d="M1600 700C1500 690 1400 720 1330 770 1290 800 1270 850 1250 900H1600Z" fill="url(#gHill1)"/>
+  <path d="M0 872C200 826 420 846 640 858S1100 830 1600 852V900H0Z" fill="url(#gHill2)"/>
+  <!-- leaves -->
+  <use href="#leaf" transform="translate(-30 905) rotate(-22) scale(1.1)"/>
+  <use href="#leaf" transform="translate(10 910) rotate(-62) scale(.9)"/>
+  <use href="#leaf" transform="translate(-20 760) rotate(-8) scale(.7)"/>
+  <use href="#leaf" transform="translate(1630 905) scale(-1.1 1.1) rotate(-22)"/>
+  <use href="#leaf" transform="translate(1600 910) scale(-.9 .9) rotate(-62)"/>
+  <use href="#leaf" transform="translate(1630 700) scale(-.8 .8) rotate(-4)"/>
+</svg>
+</div>
+<div class="bubbles" aria-hidden="true">
+  <i style="--s:54px;--x:19%;--y:68%;--d:9s"></i><i style="--s:26px;--x:25%;--y:30%;--d:7s"></i><i style="--s:70px;--x:92%;--y:58%;--d:11s"></i>
+  <i style="--s:34px;--x:62%;--y:88%;--d:8s"></i><i style="--s:20px;--x:48%;--y:14%;--d:6s"></i><i style="--s:42px;--x:84%;--y:12%;--d:10s"></i><i style="--s:16px;--x:12%;--y:48%;--d:7.500s"></i>
+</div>
+
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 80 80" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2ff8a"/><stop offset=".55" stop-color="#38d56a"/><stop offset="1" stop-color="#0a9a52"/></linearGradient>
+        <linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a6f0ff"/><stop offset=".5" stop-color="#2aa0ee"/><stop offset="1" stop-color="#0a5fc0"/></linearGradient>
+      </defs>
+      <path d="M12 66C0 36 20 8 56 8c4 32-10 56-44 58z" fill="url(#lg1)" stroke="#fff" stroke-width="2"/>
+      <path d="M26 70C24 46 40 28 70 26c2 26-16 44-44 44z" fill="url(#lg2)" stroke="#fff" stroke-width="2" opacity=".96"/>
+      <path d="M14 62C26 40 38 26 54 14" stroke="#fff" stroke-opacity=".7" stroke-width="2.500" fill="none" stroke-linecap="round"/>
+      <ellipse cx="34" cy="22" rx="14" ry="6" transform="rotate(-38 34 22)" fill="#fff" opacity=".55"/>
+    </svg>
+    <h1>ExpiryAlert</h1><small>Track · Manage · Never Waste</small>
+  </div>
+  <nav class="nav">
+    <button class="active" data-page="dashboard"><svg class="i"><use href="#i-home"/></svg>Dashboard</button>
+    <button data-page="inventory"><svg class="i"><use href="#i-box"/></svg>My Inventory</button>
+    <button type="button" onclick="openAdd()"><svg class="i"><use href="#i-plus"/></svg>Add Product</button>
+    <button data-page="alerts"><svg class="i"><use href="#i-bell"/></svg>Expiry Alerts</button>
+    <button data-page="analytics"><svg class="i"><use href="#i-chart"/></svg>Analytics</button>
+    <button data-page="history"><svg class="i"><use href="#i-history"/></svg>History</button>
+    <button data-page="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+  </nav>
+  <div class="side-note">🌿 Keep your medicines and groceries fresh. Check expiry dates before they expire.</div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="globalSearch" placeholder="Search your products..." aria-label="Search inventory"></div>
+    <div class="profile"><div class="avatar"><svg class="i"><use href="#i-user"/></svg></div><span id="userLabel">My ExpiryAlert</span></div>
+  </div>
+
+  <section class="page active" id="dashboard">
+    <div class="hero">
+      <svg class="hero-art" viewBox="0 0 1000 220" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="orb" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".22" stop-color="#d9f6ff" stop-opacity=".4"/><stop offset=".7" stop-color="#4bb9ee" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></radialGradient>
+          <linearGradient id="oSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb8f2"/><stop offset="1" stop-color="#dcf7ff"/></linearGradient>
+          <clipPath id="orbClip"><circle cx="800" cy="112" r="82"/></clipPath>
+        </defs>
+        <g opacity=".75">
+          <rect x="880" y="78" width="30" height="142" fill="url(#gBld)"/><rect x="914" y="42" width="26" height="178" fill="url(#gBld)"/><rect x="944" y="96" width="38" height="124" fill="url(#gBld)"/><rect x="984" y="60" width="30" height="160" fill="url(#gBld)"/>
+        </g>
+        <path d="M330 220C470 168 640 192 780 176S940 160 1000 172V220Z" fill="url(#gHill1)"/>
+        <path d="M520 220C640 196 780 206 900 192S980 190 1000 194V220Z" fill="url(#gHill2)"/>
+        <!-- glass orb -->
+        <circle cx="800" cy="112" r="82" fill="url(#oSky)"/>
+        <g clip-path="url(#orbClip)">
+          <g opacity=".8"><rect x="745" y="86" width="12" height="40" fill="url(#gBld)"/><rect x="760" y="74" width="10" height="52" fill="url(#gBld)"/><rect x="842" y="80" width="12" height="46" fill="url(#gBld)"/><rect x="858" y="92" width="14" height="34" fill="url(#gBld)"/></g>
+          <ellipse cx="770" cy="86" rx="26" ry="7" fill="#fff" opacity=".85"/><ellipse cx="835" cy="70" rx="20" ry="6" fill="#fff" opacity=".8"/>
+          <path d="M700 150C750 116 840 122 900 146V210H700Z" fill="url(#gHill1)"/>
+          <path d="M700 172C760 150 840 156 900 170V210H700Z" fill="url(#gHill2)"/>
+          <rect x="797" y="122" width="6" height="26" fill="#6b4a2a"/>
+          <circle cx="800" cy="108" r="22" fill="#1f9a45"/><circle cx="787" cy="116" r="14" fill="#2db75a"/><circle cx="814" cy="114" r="15" fill="#27a850"/><circle cx="798" cy="98" r="12" fill="#4ed06f"/>
+        </g>
+        <circle cx="800" cy="112" r="82" fill="url(#orb)" stroke="#fff" stroke-opacity=".9" stroke-width="3"/>
+        <ellipse cx="800" cy="119" rx="128" ry="27" transform="rotate(-15 800 119)" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3.500"/>
+        <ellipse cx="800" cy="119" rx="122" ry="23" transform="rotate(-15 800 119)" fill="none" stroke="#4bbdf0" stroke-opacity=".55" stroke-width="1.500"/>
+        <ellipse cx="768" cy="70" rx="40" ry="20" transform="rotate(-28 768 70)" fill="#fff" opacity=".55"/>
+        <g fill="rgba(255,255,255,.35)" stroke="#fff" stroke-opacity=".9" stroke-width="1.500"><circle cx="680" cy="70" r="9"/><circle cx="655" cy="100" r="5"/><circle cx="935" cy="150" r="7"/></g>
+      </svg>
+      <h2 id="welcome">Welcome to ExpiryAlert!</h2>
+      <p>Keep track of your medicines and groceries. Stay organized, save money and reduce waste.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span class="gloss"><svg class="i"><use href="#i-box"/></svg></span><div><small>Total Products</small><strong id="totalCount">0</strong></div></div>
+      <div class="stat"><span class="gloss green"><svg class="i"><use href="#i-check"/></svg></span><div><small>Active</small><strong id="activeCount">0</strong></div></div>
+      <div class="stat"><span class="gloss red"><svg class="i"><use href="#i-alert"/></svg></span><div><small>Expired</small><strong id="expiredCount">0</strong></div></div>
+      <div class="stat"><span class="gloss amber"><svg class="i"><use href="#i-clock"/></svg></span><div><small>Expiring in 7 days</small><strong id="soonCount">0</strong></div></div>
+    </div>
+
+    <div class="content-grid">
+      <div class="panel"><div class="panel-head"><h3><svg class="i"><use href="#i-bell"/></svg>Expiry Alerts</h3><button class="btn secondary small" onclick="showPage('alerts')">View all →</button></div><div id="dashboardAlerts"></div></div>
+      <div class="panel"><h3><svg class="i"><use href="#i-chart"/></svg>Inventory Overview</h3><div class="donut-wrap"><div class="donut" id="dashboardDonut"></div><div class="legend" id="dashboardLegend"></div></div></div>
+    </div>
+
+    <div class="reminder">
+      <span class="gloss amber"><svg class="i"><use href="#i-bulb"/></svg></span>
+      <div class="r-text"><h3>Smart Reminder</h3><p id="reminderText">Add your first product to start tracking expiry dates.</p></div>
+      <div class="r-btns"><button class="btn secondary" onclick="openAdd()"><svg class="i"><use href="#i-plus"/></svg>Add Product</button><button class="btn" onclick="showPage('inventory')">Go to Inventory →</button></div>
+    </div>
+  </section>
+
+  <section class="page" id="inventory">
+    <h2 class="page-title">My Inventory</h2><p class="page-desc">Manage all your medicine and grocery products in one place.</p>
+    <div class="toolbar"><div class="filters" id="inventoryFilters"><button class="active" data-filter="All">All</button><button data-filter="Medicine">Medicine</button><button data-filter="Grocery">Groceries</button><button data-filter="Active">Active</button><button data-filter="Soon">Expiring Soon</button><button data-filter="Expired">Expired</button><button data-filter="Consumed">Consumed</button></div><button class="btn" onclick="openAdd()"><svg class="i"><use href="#i-plus"/></svg>Add Product</button></div>
+    <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Quantity</th><th>Purchase Date</th><th>Expiry Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="inventoryRows"></tbody></table></div><div id="inventoryEmpty" class="empty" style="display:none">Your inventory is empty. Add your first product to get started.</div></div>
+  </section>
+
+  <section class="page" id="alerts">
+    <h2 class="page-title">Expiry Alerts</h2><p class="page-desc">Products are grouped automatically according to their expiry dates.</p>
+    <div class="panel"><h3 style="color:#a21d2c"><svg class="i" style="color:#e8333f"><use href="#i-alert"/></svg>Expired Products</h3><div id="expiredAlerts"></div></div>
+    <div class="panel"><h3 style="color:#865700"><svg class="i" style="color:#f0a81a"><use href="#i-clock"/></svg>Expiring Within 7 Days</h3><div id="soonAlerts"></div></div>
+    <div class="panel"><h3 style="color:#0f5590"><svg class="i" style="color:#1b8fe8"><use href="#i-info"/></svg>Upcoming (8–30 Days)</h3><div id="upcomingAlerts"></div></div>
+  </section>
+
+  <section class="page" id="analytics">
+    <h2 class="page-title">Analytics</h2><p class="page-desc">Get insights into your current inventory.</p>
+    <div class="content-grid"><div class="panel"><h3>Product Distribution</h3><div class="donut-wrap"><div class="donut" id="analyticsDonut"></div><div class="legend" id="analyticsLegend"></div></div></div><div class="panel"><h3>Expiry Summary</h3><div id="analyticsBars"></div></div></div>
+    <div class="panel"><h3>Inventory Summary</h3><div id="analyticsSummary" class="notice" style="margin-top:12px"></div></div>
+  </section>
+
+  <section class="page" id="history">
+    <h2 class="page-title">Activity History</h2><p class="page-desc">A record of changes made in this browser.</p>
+    <div class="panel"><div class="panel-head"><h3>Recent Activity</h3><button class="btn danger small" onclick="clearHistory()">Clear History</button></div><div id="historyList"></div></div>
+  </section>
+
+  <section class="page" id="settings">
+    <h2 class="page-title">Settings</h2><p class="page-desc">Customize your local ExpiryAlert experience.</p>
+    <div class="panel"><h3>Profile</h3><div class="field"><label for="displayName">Your display name</label><input id="displayName" maxlength="40" placeholder="Enter your name"></div><div class="form-actions"><button class="btn" onclick="saveSettings()">Save Settings</button></div></div>
+    <div class="panel"><h3>Data &amp; Privacy</h3><p class="sub">Your products and activity are saved in this browser using local storage. They are not uploaded to a server. Clearing browser data may erase your inventory.</p><div class="form-actions"><button class="btn secondary" onclick="exportData()"><svg class="i"><use href="#i-download"/></svg>Export Backup (JSON)</button><button class="btn secondary" onclick="document.getElementById('importFile').click()"><svg class="i"><use href="#i-upload"/></svg>Import Backup</button><input id="importFile" type="file" accept=".json,application/json" hidden onchange="importData(event)"></div><div class="form-actions"><button class="btn danger" onclick="resetData()"><svg class="i"><use href="#i-trash"/></svg>Delete All Local Data</button></div></div>
+    <div class="notice" style="max-width:760px">Offline version: no online account, shared database, or public website address. Data stays in this browser on this device.</div>
+  </section>
+  <footer>Expiry Alert By Abdullah Zubair, Abdullah Mushtaq and Muhammad Haidar Cheema</footer>
+</main>
+</div>
+
+<div class="modal-backdrop" id="productModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="close" onclick="closeModal()" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button><h3 id="modalTitle">Add New Product</h3><p class="sub">Enter the details of your medicine or grocery product.</p>
+    <form id="productForm">
+      <input type="hidden" id="productId">
+      <div class="form-grid">
+        <div class="field full"><label for="productName">Product Name *</label><input id="productName" maxlength="100" required placeholder="e.g. Panadol"></div>
+        <div class="field"><label for="category">Category *</label><select id="category" required><option value="Medicine">Medicine</option><option value="Grocery">Grocery</option></select></div>
+        <div class="field"><label for="quantity">Quantity *</label><input id="quantity" type="number" min="1" step="1" required value="1"></div>
+        <div class="field"><label for="purchaseDate">Purchase Date *</label><input id="purchaseDate" type="date" required></div>
+        <div class="field"><label for="expiryDate">Expiry Date *</label><input id="expiryDate" type="date" required></div>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">Save Product</button><button class="btn secondary" type="button" onclick="closeModal()">Cancel</button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+const KEY='expiryalert_products_v1', HIST='expiryalert_history_v1', NAME='expiryalert_name_v1';
+let products=load(KEY,[]), historyItems=load(HIST,[]), currentFilter='All';
+function load(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(products));localStorage.setItem(HIST,JSON.stringify(historyItems))}catch(e){}}
+function today(){let d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function isoToday(){let d=today();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function parseDate(s){let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function daysLeft(p){return Math.round((parseDate(p.expiryDate)-today())/86400000)}
+function status(p){if(p.consumed)return 'Consumed';let n=daysLeft(p);if(n<0)return 'Expired';if(n<=7)return 'Expiring Soon';return 'Active'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function ic(n){return `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`}
+function log(action,name){historyItems.unshift({action,name,date:new Date().toISOString()});historyItems=historyItems.slice(0,100);save()}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='inventory')renderInventory();if(id==='alerts')renderAlerts();if(id==='analytics')renderAnalytics();if(id==='history')renderHistory();if(id==='settings')document.getElementById('displayName').value=localStorage.getItem(NAME)||'';window.scrollTo(0,0)}
+document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.getElementById('globalSearch').addEventListener('input',e=>{let q=e.target.value.trim().toLowerCase();if(q){showPage('inventory');renderInventory(q)}else if(document.getElementById('inventory').classList.contains('active'))renderInventory()});
+function openAdd(){document.getElementById('productForm').reset();document.getElementById('productId').value='';document.getElementById('purchaseDate').value=isoToday();document.getElementById('purchaseDate').max=isoToday();document.getElementById('modalTitle').textContent='Add New Product';document.getElementById('productModal').classList.add('show');setTimeout(()=>document.getElementById('productName').focus(),30)}
+function closeModal(){document.getElementById('productModal').classList.remove('show')}
+document.getElementById('productModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+function editProduct(id){let p=products.find(x=>x.id===id);if(!p)return;document.getElementById('productId').value=p.id;document.getElementById('productName').value=p.name;document.getElementById('category').value=p.category;document.getElementById('quantity').value=p.quantity;document.getElementById('purchaseDate').value=p.purchaseDate;document.getElementById('purchaseDate').max=isoToday();document.getElementById('expiryDate').value=p.expiryDate;document.getElementById('modalTitle').textContent='Edit Product';document.getElementById('productModal').classList.add('show')}
+document.getElementById('productForm').addEventListener('submit',e=>{e.preventDefault();let id=document.getElementById('productId').value,name=document.getElementById('productName').value.trim(),category=document.getElementById('category').value,quantity=Number(document.getElementById('quantity').value),purchaseDate=document.getElementById('purchaseDate').value,expiryDate=document.getElementById('expiryDate').value;if(!name||!Number.isInteger(quantity)||quantity<1||!purchaseDate||!expiryDate)return alert('Please complete all fields correctly.');if(purchaseDate>isoToday())return alert('Purchase date cannot be in the future.');if(expiryDate<purchaseDate)return alert('Expiry date cannot be before purchase date.');if(id){let p=products.find(x=>x.id===id);Object.assign(p,{name,category,quantity,purchaseDate,expiryDate,consumed:false});log('Updated product',name)}else{products.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,category,quantity,purchaseDate,expiryDate,consumed:false});log('Added product',name)}save();closeModal();renderAll();showPage('inventory')});
+function deleteProduct(id){let p=products.find(x=>x.id===id);if(!p||!confirm(`Delete ${p.name} from your inventory?`))return;products=products.filter(x=>x.id!==id);log('Deleted product',p.name);save();renderAll()}
+function consumeProduct(id){let p=products.find(x=>x.id===id);if(!p)return;if(!confirm(`Mark ${p.name} as consumed?`))return;p.consumed=true;log('Marked as consumed',p.name);save();renderAll()}
+function pill(s){let c=s==='Expired'?'expired':s==='Expiring Soon'?'soon':s==='Consumed'?'consumed':'active';return `<span class="pill ${c}">${s}</span>`}
+function rel(p){if(p.consumed)return 'Used up';let n=daysLeft(p);return n<0?`${-n} day${n===-1?'':'s'} overdue`:n===0?'Expires today':`${n} day${n===1?'':'s'} left`}
+function row(p){let s=status(p),med=p.category==='Medicine',nm=esc(p.name);return `<tr><td><div class="pname"><span class="cat-ico ${med?'med':'gro'}">${ic(med?'pill':'cart')}</span><b>${nm}</b></div></td><td>${esc(p.category)}</td><td>${p.quantity}</td><td>${esc(p.purchaseDate)}</td><td>${esc(p.expiryDate)}<small class="rel">${rel(p)}</small></td><td>${pill(s)}</td><td><div class="acts"><button class="icon-btn" title="Edit" aria-label="Edit ${nm}" onclick="editProduct('${p.id}')">${ic('edit')}</button>${!p.consumed?`<button class="icon-btn ok" title="Mark as used" aria-label="Mark ${nm} as used" onclick="consumeProduct('${p.id}')">${ic('check')}</button>`:''}<button class="icon-btn del" title="Delete" aria-label="Delete ${nm}" onclick="deleteProduct('${p.id}')">${ic('trash')}</button></div></td></tr>`}
+function renderInventory(q=''){let list=products.filter(p=>{let s=status(p),f=currentFilter;let ok=f==='All'||(f==='Medicine'&&p.category==='Medicine')||(f==='Grocery'&&p.category==='Grocery')||(f==='Active'&&s==='Active')||(f==='Soon'&&s==='Expiring Soon')||(f==='Expired'&&s==='Expired')||(f==='Consumed'&&s==='Consumed');return ok&&(!q||p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q))}).sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate));document.getElementById('inventoryRows').innerHTML=list.map(row).join('');document.getElementById('inventoryEmpty').style.display=list.length?'none':'block'}
+document.getElementById('inventoryFilters').addEventListener('click',e=>{if(e.target.dataset.filter){currentFilter=e.target.dataset.filter;document.querySelectorAll('#inventoryFilters button').forEach(b=>b.classList.toggle('active',b===e.target));renderInventory(document.getElementById('globalSearch').value.trim().toLowerCase())}});
+const KIND_ICON={red:'alert',amber:'clock',blue:'info'};
+function alertCard(p,kind){let n=daysLeft(p),msg=n<0?`Expired ${Math.abs(n)} day${Math.abs(n)===1?'':'s'} ago`:n===0?'Expires today':`Expires in ${n} day${n===1?'':'s'}`,tag=kind==='blue'?'<span class="pill upcoming">Upcoming</span>':pill(status(p));return `<div class="alert ${kind}"><span class="gloss sm ${kind}">${ic(KIND_ICON[kind])}</span><div class="a-main"><b>${esc(p.name)}</b><small>${msg} · ${esc(p.expiryDate)} · Qty ${p.quantity}</small></div>${tag}</div>`}
+function fillAlerts(target,list,kind,msg){document.getElementById(target).innerHTML=list.length?list.map(p=>alertCard(p,kind)).join(''):`<div class="empty">${msg}</div>`}
+function renderAlerts(){let active=products.filter(p=>!p.consumed),expired=active.filter(p=>daysLeft(p)<0).sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate)),soon=active.filter(p=>daysLeft(p)>=0&&daysLeft(p)<=7).sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate)),upcoming=active.filter(p=>daysLeft(p)>7&&daysLeft(p)<=30).sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate));fillAlerts('expiredAlerts',expired,'red','No expired products.');fillAlerts('soonAlerts',soon,'amber','No products expiring within 7 days.');fillAlerts('upcomingAlerts',upcoming,'blue','No upcoming products in the next 30 days.')}
+function donut(list,donutId,legendId){let m=list.filter(p=>p.category==='Medicine').length,g=list.filter(p=>p.category==='Grocery').length,total=m+g,mp=total?m/total*100:0,d=document.getElementById(donutId);d.style.background=total?`conic-gradient(#1a8fe3 0 ${mp}%,#2fcf78 ${mp}% 100%)`:'conic-gradient(#cfe4ee 0 100%)';d.innerHTML=`<span><b>${total}</b><small>items</small></span>`;document.getElementById(legendId).innerHTML=`<div><i class="dot blue-dot"></i>Medicine <b>${m}</b> (${total?Math.round(mp):0}%)</div><div><i class="dot green-dot"></i>Groceries <b>${g}</b> (${total?Math.round(100-mp):0}%)</div>`}
+function renderAnalytics(){let active=products.filter(p=>!p.consumed),counts=[['Expired',active.filter(p=>daysLeft(p)<0).length],['Within 7 days',active.filter(p=>daysLeft(p)>=0&&daysLeft(p)<=7).length],['8–30 days',active.filter(p=>daysLeft(p)>7&&daysLeft(p)<=30).length],['Over 30 days',active.filter(p=>daysLeft(p)>30).length]],max=Math.max(1,...counts.map(x=>x[1]));document.getElementById('analyticsBars').innerHTML=counts.map(([n,v])=>`<div class="bar-row"><span>${n}</span><div class="bar"><span style="width:${v/max*100}%"></span></div><b>${v}</b></div>`).join('');donut(products.filter(p=>!p.consumed),'analyticsDonut','analyticsLegend');document.getElementById('analyticsSummary').textContent=`You have ${products.length} product records. ${active.length} are active, ${products.filter(p=>p.consumed).length} marked consumed, and ${counts[0][1]} expired. These statistics are calculated from the dates and products stored in this browser.`}
+function renderHistory(){let el=document.getElementById('historyList');el.innerHTML=historyItems.length?historyItems.map(h=>`<div class="activity"><b>${esc(h.action)}:</b> ${esc(h.name)}<small>${new Date(h.date).toLocaleString()}</small></div>`).join(''):'<div class="empty">No activity recorded yet.</div>'}
+function clearHistory(){if(!confirm('Clear all activity history?'))return;historyItems=[];save();renderHistory()}
+function saveSettings(){let n=document.getElementById('displayName').value.trim();localStorage.setItem(NAME,n);updateProfile();alert('Settings saved in this browser.')}
+function updateProfile(){let n=localStorage.getItem(NAME)||'Abdullah';document.getElementById('userLabel').textContent=n;document.getElementById('welcome').textContent=`Welcome back, ${n}!`}
+function exportData(){let blob=new Blob([JSON.stringify({products,history:historyItems,name:localStorage.getItem(NAME)||''},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='expiryalert-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.products))throw Error();if(!confirm('Import backup and replace current products and history?'))return;products=d.products;historyItems=Array.isArray(d.history)?d.history:[];if(d.name)localStorage.setItem(NAME,d.name);save();updateProfile();renderAll();alert('Backup imported.')}catch(err){alert('This backup file is not valid.')}e.target.value=''};r.readAsText(f)}
+function resetData(){if(!confirm('Permanently delete all products and activity stored by this app in this browser? Export a backup first if needed.'))return;products=[];historyItems=[];save();renderAll();alert('Local data cleared.')}
+function renderDashboard(){let active=products.filter(p=>!p.consumed),expired=active.filter(p=>daysLeft(p)<0),soon=active.filter(p=>daysLeft(p)>=0&&daysLeft(p)<=7),upcoming=active.filter(p=>daysLeft(p)>7&&daysLeft(p)<=30);document.getElementById('totalCount').textContent=products.length;document.getElementById('activeCount').textContent=active.length;document.getElementById('expiredCount').textContent=expired.length;document.getElementById('soonCount').textContent=soon.length;let all=[...expired.map(p=>alertCard(p,'red')),...soon.map(p=>alertCard(p,'amber')),...upcoming.slice(0,3).map(p=>alertCard(p,'blue'))].slice(0,5);document.getElementById('dashboardAlerts').innerHTML=all.length?all.join(''):'<div class="empty">No expiry alerts. Add products to see reminders here.</div>';donut(products.filter(p=>!p.consumed),'dashboardDonut','dashboardLegend');let urgent=[...expired,...soon].sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate))[0];document.getElementById('reminderText').textContent=urgent?`${urgent.name} needs attention: ${status(urgent).toLowerCase()} (${urgent.expiryDate}). Check the product before using or consuming it.`:'You are all caught up. Add products and ExpiryAlert will highlight anything approaching its expiry date.'}
+function renderAll(){renderDashboard();renderInventory();renderAlerts();renderAnalytics();renderHistory();updateProfile()}
+document.getElementById('purchaseDate').max=isoToday();document.getElementById('purchaseDate').value=isoToday();document.getElementById('globalSearch').value='';renderAll();
+</script>
+</body>
+</html>
