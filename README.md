@@ -66,7 +66,7 @@ Windows:
 .venv\Scripts\activate
 ```
 
-macOS or Linux:
+MacOS or Linux:
 
 ``` bash
 source .venv/bin/activate
