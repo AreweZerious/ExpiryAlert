@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}History · ExpiryAlert{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Activity History</h1><p>Recent changes made to your inventory.</p></div></div>
+<section class="panel"><div class="panel-head"><h3>Recent Activity</h3><span class="count-bubble">{{ items|length }}</span></div>
+{% for item in items %}<div class="activity"><b>{{ item.action }}:</b> {{ item.product_name }}<small>{{ item.created_at }}</small></div>{% else %}<div class="empty">No activity has been recorded yet.</div>{% endfor %}
+</section>
+{% endblock %}

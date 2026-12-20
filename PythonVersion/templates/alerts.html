@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Expiry Alerts · ExpiryAlert{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Expiry Alerts</h1><p>Products are grouped automatically according to their expiry dates.</p></div></div>
+{% for title,items,kind in [('Expired Products',expired,'danger'),('Expiring Within 7 Days',soon,'warning'),('Upcoming · 8–30 Days',upcoming,'info')] %}
+{% set c = 'red' if kind=='danger' else 'amber' if kind=='warning' else 'blue' %}
+<section class="panel alert-section"><div class="panel-head"><h3 style="color:{{ '#a21d2c' if c=='red' else '#865700' if c=='amber' else '#0f5590' }}"><svg class="i" style="color:{{ '#e8333f' if c=='red' else '#f0a81a' if c=='amber' else '#1b8fe8' }}"><use href="#i-{{ 'alert' if c=='red' else 'clock' if c=='amber' else 'info' }}"/></svg>{{ title }}</h3><span class="count-bubble">{{ items|length }}</span></div>
+{% for p in items %}<div class="alert {{ c }}"><span class="gloss sm {{ c if c!='blue' else '' }}"><svg class="i"><use href="#i-{{ 'alert' if c=='red' else 'clock' if c=='amber' else 'info' }}"/></svg></span><div class="a-main"><b>{{ p.name }}</b><small>{{ p.category }} · Quantity {{ p.quantity }} · Expiry {{ p.expiry_date }}</small></div><span class="pill {{ p.status|lower|replace(' ','-') }}">{{ p.status }}</span></div>{% else %}<div class="empty">No products in this group.</div>{% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

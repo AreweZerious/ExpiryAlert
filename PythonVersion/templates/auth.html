@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Create account' if mode=='register' else 'Login' }} · ExpiryAlert{% endblock %}
+{% block content %}
+<div class="auth-layout">
+ <section class="auth-brand">
+  <div class="auth-top">
+      <svg class="logo" viewBox="0 0 80 80" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2ff8a"/><stop offset=".55" stop-color="#38d56a"/><stop offset="1" stop-color="#0a9a52"/></linearGradient>
+          <linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a6f0ff"/><stop offset=".5" stop-color="#2aa0ee"/><stop offset="1" stop-color="#0a5fc0"/></linearGradient>
+        </defs>
+        <path d="M12 66C0 36 20 8 56 8c4 32-10 56-44 58z" fill="url(#lg1)" stroke="#fff" stroke-width="2"/>
+        <path d="M26 70C24 46 40 28 70 26c2 26-16 44-44 44z" fill="url(#lg2)" stroke="#fff" stroke-width="2" opacity=".96"/>
+        <path d="M14 62C26 40 38 26 54 14" stroke="#fff" stroke-opacity=".7" stroke-width="2.500" fill="none" stroke-linecap="round"/>
+        <ellipse cx="34" cy="22" rx="14" ry="6" transform="rotate(-38 34 22)" fill="#fff" opacity=".55"/>
+      </svg>
+  <h1>ExpiryAlert</h1>
+  <p class="auth-tag">Track · Manage · Never Waste</p>
+  </div>
+  <svg class="auth-orb" viewBox="0 0 280 220" aria-hidden="true">
+   <defs>
+    <radialGradient id="aOrb" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".22" stop-color="#d9f6ff" stop-opacity=".4"/><stop offset=".7" stop-color="#4bb9ee" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></radialGradient>
+    <linearGradient id="aSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb8f2"/><stop offset="1" stop-color="#dcf7ff"/></linearGradient>
+    <clipPath id="aClip"><circle cx="140" cy="108" r="84"/></clipPath>
+   </defs>
+   <ellipse cx="140" cy="200" rx="92" ry="9" fill="#003c64" opacity=".22"/>
+   <circle cx="140" cy="108" r="84" fill="url(#aSky)"/>
+   <g clip-path="url(#aClip)">
+    <g opacity=".85"><rect x="84" y="78" width="13" height="50" fill="url(#gBld)"/><rect x="100" y="62" width="11" height="66" fill="url(#gBld)"/><rect x="182" y="70" width="13" height="58" fill="url(#gBld)"/><rect x="198" y="86" width="15" height="42" fill="url(#gBld)"/></g>
+    <ellipse cx="108" cy="72" rx="28" ry="7" fill="#fff" opacity=".85"/><ellipse cx="176" cy="56" rx="21" ry="6" fill="#fff" opacity=".8"/>
+    <path d="M50 148C100 112 190 118 240 144V200H50Z" fill="url(#gHill1)"/>
+    <path d="M50 170C110 148 190 154 240 168V200H50Z" fill="url(#gHill2)"/>
+    <rect x="137" y="118" width="6" height="28" fill="#6b4a2a"/>
+    <circle cx="140" cy="102" r="23" fill="#1f9a45"/><circle cx="126" cy="111" r="14" fill="#2db75a"/><circle cx="154" cy="109" r="15" fill="#27a850"/><circle cx="138" cy="92" r="12" fill="#4ed06f"/>
+   </g>
+   <circle cx="140" cy="108" r="84" fill="url(#aOrb)" stroke="#fff" stroke-opacity=".9" stroke-width="3"/>
+   <ellipse cx="140" cy="116" rx="130" ry="26" transform="rotate(-15 140 116)" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3.5"/>
+   <ellipse cx="140" cy="116" rx="124" ry="22" transform="rotate(-15 140 116)" fill="none" stroke="#4bbdf0" stroke-opacity=".55" stroke-width="1.5"/>
+   <ellipse cx="108" cy="62" rx="40" ry="20" transform="rotate(-28 108 62)" fill="#fff" opacity=".55"/>
+   <g fill="rgba(255,255,255,.35)" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"><circle cx="38" cy="58" r="9"/><circle cx="22" cy="92" r="5"/><circle cx="256" cy="150" r="7"/></g>
+  </svg>
+ </section>
+ <section class="auth-card">
+  <div class="auth-tabs"><a class="{{ 'selected' if mode=='login' else '' }}" href="{{ url_for('login') }}">Login</a><a class="{{ 'selected' if mode=='register' else '' }}" href="{{ url_for('register') }}">Sign Up</a></div>
+  <div class="auth-head">
+   <h2>{{ 'Welcome Back!' if mode=='login' else 'Create Your Account' }}</h2>
+   <p class="sub">{{ 'Log in to access your inventory.' if mode=='login' else 'Start keeping track of your products.' }}</p>
+  </div>
+  <form method="post" class="stack-form auth-form">
+   {% if mode=='register' %}<div class="field"><label for="f-name">Full Name</label><div class="input-icon"><svg class="i"><use href="#i-user"/></svg><input id="f-name" name="name" required maxlength="80" placeholder="Your name" autocomplete="name"></div></div>{% endif %}
+   <div class="field"><label for="f-email">Email Address</label><div class="input-icon"><svg class="i"><use href="#i-mail"/></svg><input id="f-email" name="email" type="email" required placeholder="you@example.com" autocomplete="email"></div></div>
+   <div class="field"><label for="f-pass">Password</label><div class="input-icon"><svg class="i"><use href="#i-lock"/></svg><input id="f-pass" name="password" type="password" required minlength="8" placeholder="At least 8 characters" autocomplete="{{ 'current-password' if mode=='login' else 'new-password' }}"></div></div>
+   {% if mode=='register' %}<div class="field"><label for="f-pass2">Confirm Password</label><div class="input-icon"><svg class="i"><use href="#i-lock"/></svg><input id="f-pass2" name="confirm_password" type="password" required minlength="8" placeholder="Enter password again" autocomplete="new-password"></div></div>{% endif %}
+   {% if mode=='login' %}<div class="remember-line"><span>Local account on this computer</span><span><svg class="i"><use href="#i-shield"/></svg>Secure password hash</span></div>{% endif %}
+   <button class="btn full-btn">{{ 'Log In' if mode=='login' else 'Create Account' }}</button>
+  </form>
+  <p class="auth-switch">{{ "Don't have an account?" if mode=='login' else 'Already have an account?' }} <a href="{{ url_for('register' if mode=='login' else 'login') }}">{{ 'Sign Up' if mode=='login' else 'Log In' }}</a></p>
+  <p class="tiny-note">Local application · Your database stays on this computer</p>
+ </section>
+</div>
+{% endblock %}

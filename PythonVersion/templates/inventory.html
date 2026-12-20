@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My Inventory · ExpiryAlert{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>My Inventory</h1><p>Manage all your medicine and grocery products in one place.</p></div></div>
+<div class="inventory-search-note">{% if query %}Search results for <b>{{ query }}</b> · <a href="{{ url_for('inventory', filter=selected) }}">Clear search</a>{% endif %}</div>
+<div class="toolbar">
+  <div class="filters">
+    {% for f in ['All','Medicine','Grocery','Active','Expiring Soon','Expired','Consumed'] %}<a class="{{ 'active' if selected==f else '' }}" href="{{ url_for('inventory',filter=f) }}">{{ 'Groceries' if f=='Grocery' else f }}</a>{% endfor %}
+  </div>
+  <a class="btn" href="{{ url_for('add_product') }}"><svg class="i"><use href="#i-plus"/></svg>Add Product</a>
+</div>
+<div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Quantity</th><th>Purchase Date</th><th>Expiry Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="inventoryBody">
+{% for p in products %}
+{% if selected=='All' or selected==p.category or selected==p.status or (selected=='Active' and p.status=='Active') %}
+<tr data-search="{{ (p.name ~ ' ' ~ p.category)|lower }}"><td><div class="pname"><span class="cat-ico {{ 'med' if p.category=='Medicine' else 'gro' }}"><svg class="i"><use href="#i-{{ 'pill' if p.category=='Medicine' else 'cart' }}"/></svg></span><div><b>{{ p.name }}</b>{% if p.notes %}<small class="cell-note">{{ p.notes }}</small>{% endif %}</div></div></td><td>{{ p.category }}</td><td>{{ p.quantity }}</td><td>{{ p.purchase_date }}</td><td>{{ p.expiry_date }}</td><td><span class="pill {{ p.status|lower|replace(' ','-') }}">{{ p.status }}</span></td><td class="actions"><div class="acts"><a class="icon-btn" title="Edit" aria-label="Edit {{ p.name }}" href="{{ url_for('edit_product',product_id=p.id) }}"><svg class="i"><use href="#i-edit"/></svg></a>{% if not p.consumed %}<form method="post" action="{{ url_for('consume_product',product_id=p.id) }}" onsubmit="return confirm('Mark as consumed?')"><button class="icon-btn ok" title="Mark consumed" aria-label="Mark {{ p.name }} as consumed"><svg class="i"><use href="#i-check"/></svg></button></form>{% endif %}<form method="post" action="{{ url_for('delete_product',product_id=p.id) }}" onsubmit="return confirm('Delete this product?')"><button class="icon-btn del" title="Delete" aria-label="Delete {{ p.name }}"><svg class="i"><use href="#i-trash"/></svg></button></form></div></td></tr>
+{% endif %}
+{% else %}<tr><td colspan="7" class="empty">Your inventory is empty. Add your first product.</td></tr>{% endfor %}
+</tbody></table></div><div class="table-foot"><span>{{ products|length }} product record(s)</span><span>Sorted by nearest expiry date</span></div></div>
+{% endblock %}

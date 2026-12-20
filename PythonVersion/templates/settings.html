@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Settings · ExpiryAlert{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Profile &amp; Settings</h1><p>Manage your local account details.</p></div></div>
+<section class="panel settings-panel"><h3>Profile Information</h3><form method="post" class="stack-form">
+  <div class="field"><label>Display Name<input name="name" maxlength="80" required value="{{ current_user.name }}" style="margin-top:6px"></label></div>
+  <div class="field"><label>Email Address<input value="{{ current_user.email }}" disabled style="margin-top:6px"></label></div>
+  <div class="form-actions"><button class="btn">Save Changes</button></div>
+</form></section>
+<section class="panel settings-panel"><h3>About Your Data</h3><p class="sub">ExpiryAlert stores accounts, products and activity in a SQLite database file named <b>expiryalert.db</b> inside the project folder. Keep a copy of this file to back up your local project data.</p><div class="notice" style="margin-top:12px">This is a local educational project. The database is stored on the computer running the Flask application and is not synchronized to other devices.</div></section>
+{% endblock %}

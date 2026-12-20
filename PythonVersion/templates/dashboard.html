@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · ExpiryAlert{% endblock %}
+{% block content %}
+<section class="hero">
+        <svg class="hero-art" viewBox="0 0 1000 220" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="orb" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".22" stop-color="#d9f6ff" stop-opacity=".4"/><stop offset=".7" stop-color="#4bb9ee" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></radialGradient>
+            <linearGradient id="oSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb8f2"/><stop offset="1" stop-color="#dcf7ff"/></linearGradient>
+            <clipPath id="orbClip"><circle cx="800" cy="112" r="82"/></clipPath>
+          </defs>
+          <g opacity=".75">
+            <rect x="880" y="78" width="30" height="142" fill="url(#gBld)"/><rect x="914" y="42" width="26" height="178" fill="url(#gBld)"/><rect x="944" y="96" width="38" height="124" fill="url(#gBld)"/><rect x="984" y="60" width="30" height="160" fill="url(#gBld)"/>
+          </g>
+          <path d="M330 220C470 168 640 192 780 176S940 160 1000 172V220Z" fill="url(#gHill1)"/>
+          <path d="M520 220C640 196 780 206 900 192S980 190 1000 194V220Z" fill="url(#gHill2)"/>
+          <!-- glass orb -->
+          <circle cx="800" cy="112" r="82" fill="url(#oSky)"/>
+          <g clip-path="url(#orbClip)">
+            <g opacity=".8"><rect x="745" y="86" width="12" height="40" fill="url(#gBld)"/><rect x="760" y="74" width="10" height="52" fill="url(#gBld)"/><rect x="842" y="80" width="12" height="46" fill="url(#gBld)"/><rect x="858" y="92" width="14" height="34" fill="url(#gBld)"/></g>
+            <ellipse cx="770" cy="86" rx="26" ry="7" fill="#fff" opacity=".85"/><ellipse cx="835" cy="70" rx="20" ry="6" fill="#fff" opacity=".8"/>
+            <path d="M700 150C750 116 840 122 900 146V210H700Z" fill="url(#gHill1)"/>
+            <path d="M700 172C760 150 840 156 900 170V210H700Z" fill="url(#gHill2)"/>
+            <rect x="797" y="122" width="6" height="26" fill="#6b4a2a"/>
+            <circle cx="800" cy="108" r="22" fill="#1f9a45"/><circle cx="787" cy="116" r="14" fill="#2db75a"/><circle cx="814" cy="114" r="15" fill="#27a850"/><circle cx="798" cy="98" r="12" fill="#4ed06f"/>
+          </g>
+          <circle cx="800" cy="112" r="82" fill="url(#orb)" stroke="#fff" stroke-opacity=".9" stroke-width="3"/>
+          <ellipse cx="800" cy="119" rx="128" ry="27" transform="rotate(-15 800 119)" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3.500"/>
+          <ellipse cx="800" cy="119" rx="122" ry="23" transform="rotate(-15 800 119)" fill="none" stroke="#4bbdf0" stroke-opacity=".55" stroke-width="1.500"/>
+          <ellipse cx="768" cy="70" rx="40" ry="20" transform="rotate(-28 768 70)" fill="#fff" opacity=".55"/>
+          <g fill="rgba(255,255,255,.35)" stroke="#fff" stroke-opacity=".9" stroke-width="1.500"><circle cx="680" cy="70" r="9"/><circle cx="655" cy="100" r="5"/><circle cx="935" cy="150" r="7"/></g>
+        </svg>
+  <h2>Welcome back, {{ current_user.name }}!</h2>
+  <p>Keep track of your medicines and groceries. Stay organized, save money and reduce waste.</p>
+</section>
+
+<div class="stats">
+  <div class="stat"><span class="gloss"><svg class="i"><use href="#i-box"/></svg></span><div><small>Total Products</small><strong>{{ stats.total }}</strong></div></div>
+  <div class="stat"><span class="gloss green"><svg class="i"><use href="#i-check"/></svg></span><div><small>Active</small><strong>{{ stats.active }}</strong></div></div>
+  <div class="stat"><span class="gloss red"><svg class="i"><use href="#i-alert"/></svg></span><div><small>Expired</small><strong>{{ stats.expired }}</strong></div></div>
+  <div class="stat"><span class="gloss amber"><svg class="i"><use href="#i-clock"/></svg></span><div><small>Expiring in 7 days</small><strong>{{ stats.soon }}</strong></div></div>
+</div>
+
+{% set dtotal = stats.medicine + stats.grocery %}
+{% set mp = (stats.medicine / dtotal * 100) if dtotal else 0 %}
+<div class="content-grid">
+  <div class="panel">
+    <div class="panel-head"><h3><svg class="i"><use href="#i-bell"/></svg>Expiry Alerts</h3><a class="btn secondary small" href="{{ url_for('alerts') }}">View all →</a></div>
+    {% for p in alerts %}{% set kind = 'red' if p.status=='Expired' else 'amber' if p.status=='Expiring Soon' else 'blue' %}
+    <div class="alert {{ kind }}"><span class="gloss sm {{ kind if kind!='blue' else '' }}"><svg class="i"><use href="#i-{{ 'alert' if kind=='red' else 'clock' if kind=='amber' else 'info' }}"/></svg></span><div class="a-main"><b>{{ p.name }}</b><small>{% if p.days_left < 0 %}Expired {{ -p.days_left }} day(s) ago{% elif p.days_left == 0 %}Expires today{% else %}Expires in {{ p.days_left }} day(s){% endif %} · {{ p.quantity }} item(s)</small></div><span class="pill {{ p.status|lower|replace(' ','-') }}">{{ p.status }}</span></div>
+    {% else %}<div class="empty">No alerts yet. Add a product to start tracking expiry dates.</div>{% endfor %}
+  </div>
+  <div class="panel">
+    <h3><svg class="i"><use href="#i-chart"/></svg>Inventory Overview</h3>
+    <div class="donut-wrap">
+      <div class="donut" style="background:{{ ('conic-gradient(#1a8fe3 0 %s%%,#2fcf78 %s%% 100%%)' % (mp, mp)) if dtotal else 'conic-gradient(#cfe4ee 0 100%)' }}"><span><b>{{ dtotal }}</b><small>items</small></span></div>
+      <div class="legend"><div><i class="dot blue-dot"></i>Medicine <b>{{ stats.medicine }}</b> ({{ mp|round|int }}%)</div><div><i class="dot green-dot"></i>Groceries <b>{{ stats.grocery }}</b> ({{ ((100 - mp)|round|int) if dtotal else 0 }}%)</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="reminder">
+  <span class="gloss amber"><svg class="i"><use href="#i-bulb"/></svg></span>
+  <div class="r-text"><h3>Smart Reminder</h3><p>Check your Expiring Soon items! Don't forget to use them before they expire.</p></div>
+  <div class="r-btns"><a class="btn secondary" href="{{ url_for('add_product') }}"><svg class="i"><use href="#i-plus"/></svg>Add Product</a><a class="btn" href="{{ url_for('inventory') }}">Go to Inventory →</a></div>
+</div>
+{% if recent %}<section class="panel recent-panel"><div class="panel-head"><h3><svg class="i"><use href="#i-history"/></svg>Recent Activity</h3><a class="btn secondary small" href="{{ url_for('history') }}">See history →</a></div>{% for item in recent %}<div class="activity"><b>{{ item.action }}:</b> {{ item.product_name }}<small>{{ item.created_at }}</small></div>{% endfor %}</section>{% endif %}
+{% endblock %}

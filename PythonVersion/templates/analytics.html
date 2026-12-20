@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Analytics · ExpiryAlert{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Analytics</h1><p>Get insights into your inventory.</p></div></div>
+{% set dtotal = counts.medicine + counts.grocery %}
+{% set mp = (counts.medicine / dtotal * 100) if dtotal else 0 %}
+<div class="content-grid">
+ <section class="panel"><h3>Product Distribution</h3>
+  <div class="donut-wrap"><div class="donut" style="background:{{ ('conic-gradient(#1a8fe3 0 %s%%,#2fcf78 %s%% 100%%)' % (mp, mp)) if dtotal else 'conic-gradient(#cfe4ee 0 100%)' }}"><span><b>{{ dtotal }}</b><small>items</small></span></div><div class="legend"><div><i class="dot blue-dot"></i>Medicine <b>{{ counts.medicine }}</b> ({{ mp|round|int }}%)</div><div><i class="dot green-dot"></i>Groceries <b>{{ counts.grocery }}</b> ({{ ((100 - mp)|round|int) if dtotal else 0 }}%)</div></div></div>
+ </section>
+ <section class="panel"><h3>Expiry Trends</h3>
+ {% set maxval=[counts.expired,counts.soon,counts.upcoming,counts.active,1]|max %}
+ {% for label,value in [('Expired',counts.expired),('Expiring Soon',counts.soon),('Upcoming',counts.upcoming),('Active',counts.active)] %}
+ <div class="bar-row"><span>{{ label }}</span><div class="bar"><span style="width:{{ value/maxval*100 }}%"></span></div><b>{{ value }}</b></div>{% endfor %}
+ </section>
+</div>
+<div class="stats compact-stats">
+ {% for label,value,icon,tone in [('Total',total,'box',''),('Expired',counts.expired,'alert','red'),('Soon',counts.soon,'clock','amber'),('Consumed',counts.consumed,'check','green')] %}
+ <div class="stat"><span class="gloss {{ tone }}"><svg class="i"><use href="#i-{{ icon }}"/></svg></span><div><small>{{ label }}</small><strong>{{ value }}</strong></div></div>
+ {% endfor %}
+</div>
+{% endblock %}
