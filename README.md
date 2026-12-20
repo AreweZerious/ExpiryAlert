@@ -1,4 +1,4 @@
-# ExpiryAlert --- Medicine & Grocery Tracker
+# ExpiryAlert - Medicine & Grocery Tracker
 
 ExpiryAlert is an application for managing medicines and groceries,
 tracking expiry dates, and identifying products that are expired or
