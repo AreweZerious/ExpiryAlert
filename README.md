@@ -36,7 +36,7 @@ accounts, and persistent data storage using an SQLite database.
 Requirements: A modern web browser.
 
 1.  Clone or download the repository.
-2.  Open the `html-version` folder.
+2.  Open the `HTMLVersion` folder.
 3.  Open `ExpiryAlert.html` in your browser.
 
 No installation is required.
@@ -49,7 +49,7 @@ Clone the repository and navigate to the Python project folder:
 
 ``` bash
 git clone https://github.com/AreweZerious/ExpiryAlert.git
-cd ExpiryAlert/python-version
+cd ExpiryAlert/PythonVersion
 ```
 
 Create a virtual environment:
@@ -96,9 +96,9 @@ SQLite database is initialized automatically.
 ``` text
 ExpiryAlert/
 ├── README.md
-├── html-version/
+├── HTMLVersion/
 │   └── ExpiryAlert.html
-└── python-version/
+└── PythonVersion/
     ├── app.py
     ├── requirements.txt
     ├── templates/
